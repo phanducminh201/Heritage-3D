@@ -1,0 +1,168 @@
+# ==============================================================================
+# .gitignore — Dự án Bảo tàng Di sản Số – Di sản Kiến trúc (Nghênh Lương Đình)
+# Cấu trúc gốc: frontend/ (React + TypeScript + Vite + npm) & backend/ (Flask)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Frontend — React / TypeScript / Vite / npm
+# (Giữ lại: package.json, package-lock.json, source code & frontend/src/assets/)
+# ------------------------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+.vite/
+.cache/
+*.tsbuildinfo
+
+# Log của npm và công cụ build
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+
+# File cấu hình môi trường & thông tin nhạy cảm (giữ lại .env.example)
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test.local
+.env.production
+.env.production.local
+.env.*.local
+!.env.example
+!**/.env.example
+
+# ------------------------------------------------------------------------------
+# 2. Backend — Python / Flask
+# (Giữ lại: requirements.txt và toàn bộ source code / tests Python)
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Môi trường ảo Python
+heritage-env/
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Cache & sản phẩm build / kiểm thử Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Cấu hình bí mật, khóa & dữ liệu runtime cục bộ của Flask
+.flaskenv
+backend/instance/
+*.pem
+*.key
+*.db
+*.sqlite
+*.sqlite3
+
+# ------------------------------------------------------------------------------
+# 3. Dữ liệu và tài nguyên lưu trữ lớn (Backend Storage & Runtime)
+# Bỏ qua mô hình IFC, video MP4, ảnh gallery dung lượng lớn và dữ liệu upload,
+# nhưng GIỮ LẠI cấu trúc thư mục (.gitkeep) và file metadata (*.json).
+# Không ảnh hưởng tới tài nguyên giao diện tĩnh trong frontend/src/assets/.
+# ------------------------------------------------------------------------------
+
+# Tệp mô hình 3D BIM / IFC
+*.ifc
+*.IFC
+*.ifczip
+
+# Tệp video (MP4 và các định dạng video dung lượng lớn)
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.avi
+*.mkv
+*.webm
+
+# Bỏ qua tệp nhị phân/media trong các thư mục lưu trữ Backend,
+# nhưng cho phép Git duyệt thư mục con để giữ lại .gitkeep và file metadata .json
+backend/storage/ifc/**
+!backend/storage/ifc/**/
+!backend/storage/ifc/**/.gitkeep
+!backend/storage/ifc/**/*.json
+
+backend/storage/images/**
+!backend/storage/images/**/
+!backend/storage/images/**/.gitkeep
+!backend/storage/images/**/*.json
+
+backend/storage/video/**
+!backend/storage/video/**/
+!backend/storage/video/**/.gitkeep
+!backend/storage/video/**/*.json
+
+backend/storage/videos/**
+!backend/storage/videos/**/
+!backend/storage/videos/**/.gitkeep
+!backend/storage/videos/**/*.json
+
+# Thư mục upload & dữ liệu runtime phát sinh trong quá trình vận hành
+backend/uploads/**
+!backend/uploads/**/
+!backend/uploads/**/.gitkeep
+
+backend/runtime/**
+!backend/runtime/**/
+!backend/runtime/**/.gitkeep
+
+# ------------------------------------------------------------------------------
+# 4. IDE và Hệ điều hành
+# ------------------------------------------------------------------------------
+
+# Visual Studio Code (giữ lại cấu hình dùng chung cho nhóm nếu có)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.code-workspace
+
+# JetBrains IDE (PyCharm, WebStorm, IntelliJ, ...)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# File tạm của trình soạn thảo
+*.swp
+*.swo
+*~
+*.tmp
+*.bak

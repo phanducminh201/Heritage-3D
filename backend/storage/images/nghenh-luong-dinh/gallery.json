@@ -1,0 +1,28 @@
+{
+  "building_id": "nghenh-luong-dinh",
+  "building_name": "Nghênh Lương Đình",
+  "categories": [
+    {
+      "id": "overview",
+      "label": "Toàn cảnh công trình",
+      "folder": "overview"
+    },
+    {
+      "id": "interior",
+      "label": "Không gian kiến trúc",
+      "folder": "interior"
+    },
+    {
+      "id": "details",
+      "label": "Chi tiết kiến trúc",
+      "folder": "details"
+    },
+    {
+      "id": "condition",
+      "label": "Hiện trạng công trình",
+      "folder": "condition"
+    }
+  ],
+  "featured": null,
+  "images": []
+}

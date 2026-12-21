@@ -1,0 +1,6 @@
+{
+  "name": "DI SẢN 3D",
+  "description": "Trình xem kiến trúc di sản 3D một trang dành cho mô hình lưới và đám mây điểm quét laser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
