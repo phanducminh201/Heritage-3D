@@ -4,6 +4,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 
 from config import Config
+from routes.chatbot_routes import chatbot_bp
 from routes.ifc_routes import ifc_bp
 from routes.image_routes import image_bp
 from routes.video_routes import video_bp
@@ -27,6 +28,7 @@ def create_app() -> Flask:
     app.register_blueprint(ifc_bp)
     app.register_blueprint(image_bp)
     app.register_blueprint(video_bp)
+    app.register_blueprint(chatbot_bp)
 
     @app.errorhandler(404)
     def handle_not_found(_error):

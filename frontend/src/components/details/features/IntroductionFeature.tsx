@@ -52,7 +52,6 @@ export const IntroductionFeature: React.FC<IntroductionFeatureProps> = ({
           {/* Nhãn chú thích nhỏ trong suốt góc dưới phải */}
           <figcaption className="pointer-events-none absolute bottom-3 right-3 px-3 py-1 rounded-full bg-[#24130D]/65 backdrop-blur-xs border border-[#E5C687]/45 text-[11px] sm:text-xs font-medium text-[#FAF0DF] tracking-wide shadow-sm transition-transform duration-300 group-hover:-translate-y-0.5">
             {building.name}
-            {building.architectureTag ? ` · ${building.architectureTag}` : ''}
           </figcaption>
         </div>
       </figure>
@@ -65,11 +64,11 @@ export const IntroductionFeature: React.FC<IntroductionFeatureProps> = ({
             <span>{badgeLabel}</span>
           </span>
 
-          {building.isSampleData && (
+          {/* {building.isSampleData && (
             <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#F7F0E3] border border-[#E2D4BC] text-[#7A5926] text-[11px] font-medium">
               Dữ liệu mẫu minh họa
             </span>
-          )}
+          )} */}
         </div>
 
         <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#8A1414] leading-tight tracking-normal">

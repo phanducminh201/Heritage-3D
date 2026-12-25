@@ -12,6 +12,65 @@ VIDEO_STORAGE_DIR = STORAGE_DIR / "video"
 VIDEOS_STORAGE_DIR = STORAGE_DIR / "videos"
 
 
+def _parse_local_env_file(env_path: Path) -> dict[str, str]:
+    """Đọc các cặp KEY=VALUE từ file `.env` cục bộ (không cần cài thêm thư viện ngoài)."""
+    parsed: dict[str, str] = {}
+    if not env_path.is_file():
+        return parsed
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                value = value[1:-1]
+            if key:
+                parsed[key] = value
+    except OSError:
+        return parsed
+    return parsed
+
+
+def _load_local_env_file(env_path: Path) -> None:
+    """Nạp các biến môi trường cục bộ từ `backend/.env` lúc khởi động."""
+    for key, value in _parse_local_env_file(env_path).items():
+        if key not in os.environ:
+            os.environ[key] = value
+
+
+def get_chatbot_settings() -> dict[str, str | int]:
+    """
+    Đọc cấu hình Chatbot mới nhất từ `backend/.env` (ưu tiên giá trị trong file `.env`
+    để khi người dùng sửa khóa/URL/model sẽ có hiệu lực ngay mà không bị kẹt biến cũ của reloader).
+    """
+    file_env = _parse_local_env_file(BASE_DIR / ".env")
+
+    def _read(name: str, default: str = "") -> str:
+        val = file_env.get(name)
+        if val is not None and val.strip():
+            return val.strip()
+        return os.getenv(name, default).strip()
+
+    raw_timeout = _read("CHATBOT_TIMEOUT_SECONDS", "30")
+    try:
+        timeout_seconds = max(5, int(raw_timeout))
+    except ValueError:
+        timeout_seconds = 30
+
+    return {
+        "api_key": _read("CHATBOT_API_KEY", ""),
+        "api_url": _read("CHATBOT_API_URL", "https://apihub.agnes-ai.com/v1/chat/completions"),
+        "model": _read("CHATBOT_MODEL", "agnes-2.5-flash"),
+        "timeout_seconds": timeout_seconds,
+    }
+
+
+_load_local_env_file(BASE_DIR / ".env")
+
+
 class BuildingRecord(TypedDict, total=False):
     """Cấu trúc đăng ký dữ liệu tập trung cho từng công trình."""
 
@@ -60,6 +119,15 @@ class Config:
             ).strip(),
         },
     }
+
+    # Cấu hình Chatbot API (khóa bí mật được giữ ở Backend/.env, không lộ ra Frontend)
+    CHATBOT_API_KEY: str = os.getenv("CHATBOT_API_KEY", "").strip()
+    CHATBOT_API_URL: str = os.getenv(
+        "CHATBOT_API_URL",
+        "https://apihub.agnes-ai.com/v1/chat/completions",
+    ).strip()
+    CHATBOT_MODEL: str = os.getenv("CHATBOT_MODEL", "agnes-2.5-flash").strip()
+    CHATBOT_TIMEOUT_SECONDS: int = int(os.getenv("CHATBOT_TIMEOUT_SECONDS", "30"))
 
     # Danh sách origin được phép gọi API từ Frontend (Vite dev/preview)
     CORS_ORIGINS: list[str] = [

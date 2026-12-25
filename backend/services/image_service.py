@@ -18,7 +18,8 @@ ALLOWED_IMAGE_EXTENSIONS: frozenset[str] = frozenset(
     {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 )
 
-SAFE_FILENAME_PATTERN = re.compile(r"^[a-zA-Z0-9._ -]{1,200}$")
+# Chặn hoàn toàn ký tự điều khiển và ký tự đường dẫn, nhưng cho phép tên file có dấu hoặc ngoặc đơn (1)
+SAFE_FILENAME_PATTERN = re.compile(r'^[^\x00-\x1f/\\:*?"<>|]{1,200}$')
 
 DEFAULT_CATEGORIES: list[dict[str, str]] = [
     {"id": "overview", "label": "Toàn cảnh công trình", "folder": "overview"},
@@ -72,11 +73,27 @@ def _humanize_filename(filename: str) -> str:
     return normalized[:1].upper() + normalized[1:] if normalized else filename
 
 
-def _build_image_url(building_id: str, filename: str, category: str | None = None) -> str:
+def _build_image_version_token(file_path: Path) -> str:
+    """Tạo mã phiên bản theo thời gian sửa đổi + dung lượng để tránh trình duyệt giữ ảnh cũ trong cache."""
+    stat = file_path.stat()
+    return f"{stat.st_mtime_ns}-{stat.st_size}"
+
+
+def _build_image_url(
+    building_id: str,
+    filename: str,
+    category: str | None = None,
+    version: str | None = None,
+) -> str:
     encoded_name = quote(filename)
     base_url = f"/api/buildings/{building_id}/images/{encoded_name}"
+    query_parts: list[str] = []
     if category and category in ALLOWED_SUBFOLDERS:
-        return f"{base_url}?category={quote(category)}"
+        query_parts.append(f"category={quote(category)}")
+    if version:
+        query_parts.append(f"v={quote(version)}")
+    if query_parts:
+        return f"{base_url}?{'&'.join(query_parts)}"
     return base_url
 
 
@@ -223,7 +240,12 @@ def get_building_images_metadata(building_id: str) -> dict[str, Any]:
                     "order": order_num,
                     "is_featured": bool(item.get("is_featured", False)),
                     "size": file_path.stat().st_size,
-                    "url": _build_image_url(safe_id, safe_filename, matched_folder or folder),
+                    "url": _build_image_url(
+                        safe_id,
+                        safe_filename,
+                        matched_folder or folder,
+                        version=_build_image_version_token(file_path),
+                    ),
                 }
             )
 
@@ -275,7 +297,12 @@ def get_building_images_metadata(building_id: str) -> dict[str, Any]:
                         "order": next_order,
                         "is_featured": False,
                         "size": entry.stat().st_size,
-                        "url": _build_image_url(safe_id, safe_filename, folder_name),
+                        "url": _build_image_url(
+                            safe_id,
+                            safe_filename,
+                            folder_name,
+                            version=_build_image_version_token(entry),
+                        ),
                     }
                 )
                 next_order += 1
@@ -304,7 +331,12 @@ def get_building_images_metadata(building_id: str) -> dict[str, Any]:
                     "filename": feat_filename,
                     "description": str(raw_featured.get("description") or "").strip(),
                     "size": feat_path.stat().st_size,
-                    "url": _build_image_url(safe_id, feat_filename, feat_folder or "featured"),
+                    "url": _build_image_url(
+                        safe_id,
+                        feat_filename,
+                        feat_folder or "featured",
+                        version=_build_image_version_token(feat_path),
+                    ),
                 }
         except InvalidImageFilenameError:
             featured_image = None
@@ -330,7 +362,12 @@ def get_building_images_metadata(building_id: str) -> dict[str, Any]:
                     "filename": feat_filename,
                     "description": "",
                     "size": first_featured.stat().st_size,
-                    "url": _build_image_url(safe_id, feat_filename, "featured"),
+                    "url": _build_image_url(
+                        safe_id,
+                        feat_filename,
+                        "featured",
+                        version=_build_image_version_token(first_featured),
+                    ),
                 }
             except InvalidImageFilenameError:
                 featured_image = None

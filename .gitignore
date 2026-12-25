@@ -98,6 +98,11 @@ backend/instance/
 
 # Bỏ qua tệp nhị phân/media trong các thư mục lưu trữ Backend,
 # nhưng cho phép Git duyệt thư mục con để giữ lại .gitkeep và file metadata .json
+frontend/src/assets/images/**
+!frontend/src/assets/images/**/
+!frontend/src/assets/images/**/.gitkeep
+!frontend/src/assets/images/**/*.json
+
 backend/storage/ifc/**
 !backend/storage/ifc/**/
 !backend/storage/ifc/**/.gitkeep

@@ -5,6 +5,8 @@ interface HomeHeaderProps {
   onNavigateHome: () => void;
   /** Khi truyền vào (ví dụ trên Trang chi tiết), hiển thị breadcrumb bên phải: Trang chủ > ... */
   breadcrumbCurrent?: string;
+  /** Nội dung tùy chọn đặt ở góc phải Header khi không dùng breadcrumb (ví dụ 2 logo đơn vị trên Trang chủ) */
+  rightContent?: React.ReactNode;
   /** 'transparent': nền kính trong suốt làm mờ nhẹ đè lên ảnh Banner; 'solid': nền đỏ đô đặc tiêu chuẩn */
   overlayMode?: 'solid' | 'transparent';
 }
@@ -12,6 +14,7 @@ interface HomeHeaderProps {
 export const HomeHeader: React.FC<HomeHeaderProps> = ({
   onNavigateHome,
   breadcrumbCurrent,
+  rightContent,
   overlayMode = 'solid',
 }) => {
   const isTransparent = overlayMode === 'transparent';
@@ -82,7 +85,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
           </h1>
         </button>
 
-        {/* Breadcrumb bên phải (hiển thị trên Trang chi tiết, để trống cân đối trên Trang chủ) */}
+        {/* Khu vực bên phải: Breadcrumb (Trang chi tiết) hoặc nội dung cân đối bên phải (Trang chủ) */}
         <div className="flex items-center justify-end min-w-0">
           {breadcrumbCurrent ? (
             <nav
@@ -105,7 +108,9 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                 {breadcrumbCurrent}
               </span>
             </nav>
-          ) : null}
+          ) : (
+            rightContent ?? null
+          )}
         </div>
       </div>
     </header>

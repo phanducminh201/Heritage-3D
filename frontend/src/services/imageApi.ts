@@ -82,6 +82,7 @@ export async function fetchBuildingImages(
     response = await fetch(endpoint, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
       signal,
     });
   } catch (err) {

@@ -49,13 +49,13 @@ export const BuildingList: React.FC<BuildingListProps> = ({
             </p>
           </div>
 
-          <div className="inline-flex items-start gap-2 px-3.5 py-2 rounded-md bg-[#F7F2E7] border border-[#D8CEBC] text-xs text-[#5C5042] max-w-sm shrink-0">
+          {/* <div className="inline-flex items-start gap-2 px-3.5 py-2 rounded-md bg-[#F7F2E7] border border-[#D8CEBC] text-xs text-[#5C5042] max-w-sm shrink-0">
             <Info className="w-4 h-4 text-[#9A6E32] shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               <strong>Lưu ý:</strong> Danh sách hiện hiển thị dữ liệu mẫu minh họa ({buildings.length}{' '}
               công trình) phục vụ giai đoạn xây dựng giao diện.
             </span>
-          </div>
+          </div> */}
         </div>
 
         {/* Lưới thẻ công trình responsive: Mobile 1-2 cột, Tablet 2 cột, Desktop 3-4 cột */}

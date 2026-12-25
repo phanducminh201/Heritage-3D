@@ -82,10 +82,35 @@ def resolve_building_images_dir(building_id: str) -> Path:
     return resolve_safe_subdir(Config.IMAGES_STORAGE_DIR, record.get("images_directory") or safe_id)
 
 
+def resolve_building_video_candidates(building_id: str) -> list[tuple[Path, Path]]:
+    """
+    Trả về danh sách cặp `(storage_root, building_video_dir)` an toàn theo thứ tự ưu tiên:
+    1. `storage/videos/<video_directory>/` (thư mục lưu trữ hiện hành)
+    2. `storage/video/<video_directory>/` (tương thích ngược)
+    """
+    safe_id, record = get_registered_building(building_id)
+    subdir_name = record.get("video_directory") or safe_id
+
+    candidates: list[tuple[Path, Path]] = []
+    seen_roots: set[Path] = set()
+    for storage_root in (Config.VIDEOS_STORAGE_DIR, Config.VIDEO_STORAGE_DIR):
+        resolved_root = storage_root.resolve()
+        if resolved_root in seen_roots:
+            continue
+        seen_roots.add(resolved_root)
+        building_dir = resolve_safe_subdir(storage_root, subdir_name)
+        candidates.append((storage_root, building_dir))
+
+    return candidates
+
+
 def resolve_building_video_dir(building_id: str) -> Path:
     """
     Xác định thư mục video an toàn của công trình theo `building_id`.
-    Dùng chung cho các API video theo cùng chuẩn `/api/buildings/{building_id}/video`.
+    Ưu tiên thư mục đã tồn tại trong `storage/videos/` rồi đến `storage/video/`.
     """
-    safe_id, record = get_registered_building(building_id)
-    return resolve_safe_subdir(Config.VIDEO_STORAGE_DIR, record.get("video_directory") or safe_id)
+    candidates = resolve_building_video_candidates(building_id)
+    for _, building_dir in candidates:
+        if building_dir.is_dir():
+            return building_dir
+    return candidates[0][1]

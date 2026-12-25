@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { HeritageAssistant } from './components/chatbot/HeritageAssistant';
 import { FEATURED_BUILDING, getBuildingById } from './data/buildings';
 import { BuildingDetailPage } from './pages/BuildingDetailPage';
 import { HomePage } from './pages/HomePage';
 import { IfcViewerPage } from './pages/IfcViewerPage';
+import { ChatContextInfo } from './services/chatbotApi';
 
 type AppRoute =
   | { page: 'home' }
@@ -76,32 +78,56 @@ export default function App() {
     [navigate]
   );
 
-  if (route.page === 'viewer') {
-    const building = getBuildingById(route.buildingId);
-    return (
-      <IfcViewerPage
-        buildingId={route.buildingId}
-        buildingName={building?.name}
-        allowManualUpload={false}
-      />
-    );
-  }
+  const chatContext = useMemo<ChatContextInfo>(() => {
+    if (route.page === 'detail' || route.page === 'viewer') {
+      const currentBuilding = getBuildingById(route.buildingId);
+      return {
+        page: route.page,
+        buildingId: route.buildingId,
+        buildingName: currentBuilding?.name,
+      };
+    }
+    return { page: 'home' };
+  }, [route]);
 
-  if (route.page === 'detail') {
+  const renderPage = () => {
+    if (route.page === 'viewer') {
+      const building = getBuildingById(route.buildingId);
+      return (
+        <IfcViewerPage
+          buildingId={route.buildingId}
+          buildingName={building?.name}
+          allowManualUpload={false}
+        />
+      );
+    }
+
+    if (route.page === 'detail') {
+      return (
+        <BuildingDetailPage
+          buildingId={route.buildingId}
+          onNavigateHome={handleNavigateHome}
+          onOpenViewer3D={handleOpenViewer3D}
+        />
+      );
+    }
+
     return (
-      <BuildingDetailPage
-        buildingId={route.buildingId}
+      <HomePage
+        onSelectBuilding={handleSelectBuilding}
         onNavigateHome={handleNavigateHome}
-        onOpenViewer3D={handleOpenViewer3D}
+        onOpenViewer3D={() => handleOpenViewer3D(FEATURED_BUILDING.id)}
       />
     );
-  }
+  };
 
   return (
-    <HomePage
-      onSelectBuilding={handleSelectBuilding}
-      onNavigateHome={handleNavigateHome}
-      onOpenViewer3D={() => handleOpenViewer3D(FEATURED_BUILDING.id)}
-    />
+    <>
+      {renderPage()}
+      <HeritageAssistant
+        context={chatContext}
+        offsetForFooter={route.page === 'home'}
+      />
+    </>
   );
 }

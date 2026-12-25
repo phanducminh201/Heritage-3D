@@ -54,7 +54,10 @@ class DynamicBuildingVideoApiTestCase(unittest.TestCase):
             encoding="utf-8",
         )
 
-        with patch.object(Config, "VIDEO_STORAGE_DIR", self.video_root):
+        with (
+            patch.object(Config, "VIDEO_STORAGE_DIR", self.video_root),
+            patch.object(Config, "VIDEOS_STORAGE_DIR", self.videos_root),
+        ):
             meta_resp = self.client.get("/api/buildings/nghenh-luong-dinh/video")
             self.assertEqual(meta_resp.status_code, 200)
             payload = meta_resp.get_json()
@@ -85,7 +88,10 @@ class DynamicBuildingVideoApiTestCase(unittest.TestCase):
             self.assertEqual(range_resp.data, SAMPLE_MP4_BYTES[:16])
 
     def test_missing_video_and_unknown_building_return_404(self) -> None:
-        with patch.object(Config, "VIDEO_STORAGE_DIR", self.video_root):
+        with (
+            patch.object(Config, "VIDEO_STORAGE_DIR", self.video_root),
+            patch.object(Config, "VIDEOS_STORAGE_DIR", self.videos_root),
+        ):
             missing_resp = self.client.get("/api/buildings/nghenh-luong-dinh/video")
             self.assertEqual(missing_resp.status_code, 404)
 
@@ -113,11 +119,47 @@ class DynamicBuildingVideoApiTestCase(unittest.TestCase):
 
         with (
             patch.object(Config, "VIDEO_STORAGE_DIR", self.video_root),
+            patch.object(Config, "VIDEOS_STORAGE_DIR", self.videos_root),
             patch.object(Config, "BUILDINGS", buildings),
         ):
             resp = self.client.get("/api/buildings/chua-thien-mu/video")
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.get_json()["video"]["filename"], "intro.mp4")
+
+    def test_intro_video_and_location_video_coexist_in_storage_videos_dir(self) -> None:
+        intro_bytes = SAMPLE_MP4_BYTES + b"INTRO"
+        location_bytes = SAMPLE_MP4_BYTES + b"LOCATION"
+        (self.nld_videos_dir / "introduction.mp4").write_bytes(intro_bytes)
+        (self.nld_videos_dir / "location.mp4").write_bytes(location_bytes)
+        (self.nld_videos_dir / "video.json").write_text(
+            json.dumps(
+                {
+                    "building_id": "nghenh-luong-dinh",
+                    "building_name": "Nghênh Lương Đình",
+                    "filename": "",
+                    "video_title": "Nghênh Lương Đình",
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+        with (
+            patch.object(Config, "VIDEO_STORAGE_DIR", self.video_root),
+            patch.object(Config, "VIDEOS_STORAGE_DIR", self.videos_root),
+        ):
+            meta_resp = self.client.get("/api/buildings/nghenh-luong-dinh/video")
+            self.assertEqual(meta_resp.status_code, 200)
+            payload = meta_resp.get_json()
+            self.assertEqual(payload["video"]["filename"], "introduction.mp4")
+
+            intro_file_resp = self.client.get("/api/buildings/nghenh-luong-dinh/video/file")
+            self.assertEqual(intro_file_resp.status_code, 200)
+            self.assertEqual(intro_file_resp.data, intro_bytes)
+
+            loc_file_resp = self.client.get("/api/buildings/nghenh-luong-dinh/video/location")
+            self.assertEqual(loc_file_resp.status_code, 200)
+            self.assertEqual(loc_file_resp.data, location_bytes)
 
     def test_location_video_streaming_and_range_requests(self) -> None:
         (self.nld_videos_dir / "location.mp4").write_bytes(SAMPLE_MP4_BYTES)

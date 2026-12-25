@@ -19,7 +19,9 @@ def list_building_images(building_id: str):
     """
     try:
         payload = get_building_images_metadata(building_id)
-        return jsonify(payload), 200
+        response = jsonify(payload)
+        response.headers["Cache-Control"] = "no-store"
+        return response, 200
     except BuildingServiceError as exc:
         return (
             jsonify(
@@ -47,13 +49,15 @@ def get_building_image_file(building_id: str, filename: str):
             filename=filename,
             category_hint=category_hint,
         )
-        return send_file(
+        response = send_file(
             file_path,
             mimetype=mime_type,
             as_attachment=False,
             conditional=True,
-            max_age=3600,
+            max_age=0,
         )
+        response.headers["Cache-Control"] = "no-cache"
+        return response
     except BuildingServiceError as exc:
         return (
             jsonify(

@@ -155,6 +155,33 @@ class DynamicBuildingImagesApiTestCase(unittest.TestCase):
                 bad_resp = self.client.get(f"/api/buildings/chua-thien-mu/images/{bad_name}")
                 self.assertIn(bad_resp.status_code, (400, 404))
 
+    def test_replaced_image_updates_cache_buster_and_allows_parentheses_names(self) -> None:
+        target_file = self.nld_dir / "details" / "chi-tiet (1).jpg"
+        target_file.write_bytes(SAMPLE_JPG_BYTES)
+
+        with patch.object(Config, "IMAGES_STORAGE_DIR", self.images_root):
+            first_meta = self.client.get("/api/buildings/nghenh-luong-dinh/images")
+            self.assertEqual(first_meta.status_code, 200)
+            self.assertEqual(first_meta.headers.get("Cache-Control"), "no-store")
+            first_items = first_meta.get_json()["images"]
+            self.assertEqual(len(first_items), 1)
+            first_url = first_items[0]["url"]
+            self.assertIn("&v=", first_url)
+
+            # Thay bằng ảnh mới có kích thước khác cùng tên file
+            new_bytes = SAMPLE_JPG_BYTES + b"\x00\x01\x02\x03"
+            target_file.write_bytes(new_bytes)
+
+            second_meta = self.client.get("/api/buildings/nghenh-luong-dinh/images")
+            self.assertEqual(second_meta.status_code, 200)
+            second_url = second_meta.get_json()["images"][0]["url"]
+            self.assertNotEqual(first_url, second_url)
+
+            file_resp = self.client.get(second_url)
+            self.assertEqual(file_resp.status_code, 200)
+            self.assertEqual(file_resp.headers.get("Cache-Control"), "no-cache")
+            self.assertEqual(file_resp.data, new_bytes)
+
 
 if __name__ == "__main__":
     unittest.main()

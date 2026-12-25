@@ -5,16 +5,16 @@ import mimetypes
 from pathlib import Path
 from typing import Any
 
-from config import Config
+from config import BuildingRecord, Config
 from services.building_registry import (
     ResourceNotFoundError,
     get_registered_building,
-    resolve_building_video_dir,
-    resolve_safe_subdir,
+    resolve_building_video_candidates,
 )
 
 ALLOWED_VIDEO_EXTENSIONS: frozenset[str] = frozenset({".mp4"})
 DEFAULT_LOCATION_VIDEO_FILENAME = "location.mp4"
+PREFERRED_INTRO_VIDEO_FILENAMES: tuple[str, ...] = ("introduction.mp4", "intro.mp4")
 
 VIDEO_MIME_TYPES: dict[str, str] = {
     ".mp4": "video/mp4",
@@ -57,7 +57,12 @@ def _load_video_json(building_video_dir: Path) -> dict[str, Any]:
         return {}
 
 
-def _find_video_file(building_video_dir: Path, configured_filename: str) -> Path:
+def _find_video_file(
+    building_video_dir: Path,
+    configured_filename: str,
+    storage_root: Path | None = None,
+    excluded_filenames: frozenset[str] | None = None,
+) -> Path:
     if not building_video_dir.exists() or not building_video_dir.is_dir():
         raise ResourceNotFoundError("Thư mục lưu trữ video của công trình chưa tồn tại.")
 
@@ -65,7 +70,13 @@ def _find_video_file(building_video_dir: Path, configured_filename: str) -> Path
         safe_name = Path(configured_filename).name
         if safe_name != configured_filename:
             raise ResourceNotFoundError("Tên tệp video trong cấu hình không hợp lệ.")
-        return _ensure_safe_video_file(building_video_dir / safe_name, building_video_dir)
+        return _ensure_safe_video_file(
+            building_video_dir / safe_name,
+            building_video_dir,
+            storage_root,
+        )
+
+    excluded = excluded_filenames or frozenset({DEFAULT_LOCATION_VIDEO_FILENAME})
 
     candidates = sorted(
         (
@@ -73,17 +84,70 @@ def _find_video_file(building_video_dir: Path, configured_filename: str) -> Path
             for entry in building_video_dir.iterdir()
             if entry.is_file()
             and not entry.name.startswith(".")
-            and entry.name.lower() != DEFAULT_LOCATION_VIDEO_FILENAME
+            and entry.name.lower() not in excluded
             and entry.suffix.lower() in ALLOWED_VIDEO_EXTENSIONS
             and entry.stat().st_size > 0
         ),
-        key=lambda p: p.name.lower(),
+        key=lambda p: (
+            0 if p.name.lower() in PREFERRED_INTRO_VIDEO_FILENAMES else 1,
+            p.name.lower(),
+        ),
     )
 
     if not candidates:
         raise ResourceNotFoundError("Chưa có tệp video MP4 nào cho công trình này.")
 
-    return _ensure_safe_video_file(candidates[0], building_video_dir)
+    return _ensure_safe_video_file(candidates[0], building_video_dir, storage_root)
+
+
+def _resolve_intro_video_context(
+    building_id: str,
+) -> tuple[str, BuildingRecord, dict[str, Any], Path]:
+    """
+    Tìm thư mục chứa video giới thiệu hợp lệ và `video.json` của công trình theo `building_id`.
+    Hỗ trợ đồng thời `storage/videos/<dir>/` và `storage/video/<dir>/` (tương thích ngược),
+    đồng thời tự động loại trừ tệp video vị trí (`location.mp4`).
+    """
+    safe_id, record = get_registered_building(building_id)
+    location_name = (
+        str(record.get("location_video_filename") or DEFAULT_LOCATION_VIDEO_FILENAME)
+        .strip()
+        .lower()
+        or DEFAULT_LOCATION_VIDEO_FILENAME
+    )
+    excluded_names = frozenset({DEFAULT_LOCATION_VIDEO_FILENAME, location_name})
+
+    candidates = resolve_building_video_candidates(safe_id)
+    last_error: ResourceNotFoundError | None = None
+    fallback_video_json: dict[str, Any] = {}
+
+    for storage_root, building_video_dir in candidates:
+        if not building_video_dir.is_dir():
+            continue
+
+        video_json = _load_video_json(building_video_dir)
+        if video_json and not fallback_video_json:
+            fallback_video_json = video_json
+
+        configured_filename = (
+            str(video_json.get("filename") or "").strip()
+            or str(record.get("video_filename") or "").strip()
+        )
+        try:
+            file_path = _find_video_file(
+                building_video_dir,
+                configured_filename,
+                storage_root=storage_root,
+                excluded_filenames=excluded_names,
+            )
+            return safe_id, record, (video_json or fallback_video_json), file_path
+        except ResourceNotFoundError as exc:
+            last_error = exc
+
+    if last_error is not None:
+        raise last_error
+
+    raise ResourceNotFoundError("Thư mục lưu trữ video của công trình chưa tồn tại.")
 
 
 def _normalize_source(raw_source: Any) -> dict[str, str]:
@@ -107,15 +171,7 @@ def get_building_video_metadata(building_id: str) -> dict[str, Any]:
     API 1: Lấy thông tin metadata & nguồn video theo `building_id`.
     GET /api/buildings/{building_id}/video
     """
-    safe_id, record = get_registered_building(building_id)
-    building_video_dir = resolve_building_video_dir(safe_id)
-    video_json = _load_video_json(building_video_dir)
-
-    configured_filename = (
-        str(video_json.get("filename") or "").strip()
-        or str(record.get("video_filename") or "").strip()
-    )
-    file_path = _find_video_file(building_video_dir, configured_filename)
+    safe_id, record, video_json, file_path = _resolve_intro_video_context(building_id)
     ext = file_path.suffix.lower()
     mime_type = VIDEO_MIME_TYPES.get(ext) or mimetypes.guess_type(str(file_path))[0] or "video/mp4"
 
@@ -149,15 +205,7 @@ def get_building_video_file_descriptor(building_id: str) -> tuple[Path, str, str
     API 2: Trả về đường dẫn tệp MP4 an toàn, tên tệp và MIME type (`video/mp4`).
     GET /api/buildings/{building_id}/video/file
     """
-    safe_id, record = get_registered_building(building_id)
-    building_video_dir = resolve_building_video_dir(safe_id)
-    video_json = _load_video_json(building_video_dir)
-
-    configured_filename = (
-        str(video_json.get("filename") or "").strip()
-        or str(record.get("video_filename") or "").strip()
-    )
-    file_path = _find_video_file(building_video_dir, configured_filename)
+    _, _, _, file_path = _resolve_intro_video_context(building_id)
     ext = file_path.suffix.lower()
     mime_type = VIDEO_MIME_TYPES.get(ext, "video/mp4")
     return file_path, file_path.name, mime_type
@@ -169,7 +217,6 @@ def get_building_location_video_descriptor(building_id: str) -> tuple[Path, str,
     Hỗ trợ tìm lần lượt trong `storage/videos/{video_directory}/` và `storage/video/{video_directory}/`.
     """
     safe_id, record = get_registered_building(building_id)
-    subdir_name = record.get("video_directory") or safe_id
     configured_name = (
         str(record.get("location_video_filename") or DEFAULT_LOCATION_VIDEO_FILENAME).strip()
         or DEFAULT_LOCATION_VIDEO_FILENAME
@@ -179,11 +226,9 @@ def get_building_location_video_descriptor(building_id: str) -> tuple[Path, str,
     if safe_name != configured_name or Path(safe_name).suffix.lower() not in ALLOWED_VIDEO_EXTENSIONS:
         raise ResourceNotFoundError("Tên tệp video vị trí trong cấu hình không hợp lệ.")
 
-    candidate_roots = (Config.VIDEOS_STORAGE_DIR, Config.VIDEO_STORAGE_DIR)
-    for storage_root in candidate_roots:
+    for storage_root, building_dir in resolve_building_video_candidates(safe_id):
         if not storage_root.exists() or not storage_root.is_dir():
             continue
-        building_dir = resolve_safe_subdir(storage_root, subdir_name)
         candidate = building_dir / safe_name
         if candidate.is_file():
             safe_file = _ensure_safe_video_file(candidate, building_dir, storage_root)

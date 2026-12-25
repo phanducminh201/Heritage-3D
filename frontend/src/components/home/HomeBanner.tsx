@@ -3,38 +3,39 @@ import { BuildingItem } from '../../data/buildings';
 
 interface HomeBannerProps {
   featuredBuilding: BuildingItem;
-  backgroundImage: string;
+  backgroundImage?: string;
   onSelectBuilding: (buildingId: string) => void;
   onScrollToList: () => void;
 }
 
 /**
- * Danh sách ảnh nền chuyển động cho HomeBanner.
- * Bạn có thể thay thế hoặc bổ sung thêm ảnh trong `src/assets/images/` tại đây.
+ * Tự động quét và chỉ lấy ảnh nằm trong thư mục chuyên dụng cho Banner:
+ * `frontend/src/assets/images/banner/`
+ * Bạn chỉ cần thả/xóa ảnh (.jpg, .jpeg, .png, .webp, .avif) vào thư mục này,
+ * Banner sẽ tự động hiển thị theo thứ tự tên file mà không cần sửa code.
  */
-const DEFAULT_BANNER_IMAGES: string[] = [
-  '/src/assets/images/thumbnail-nghenh_luong_dinh.jpg',
-  '/src/assets/images/ref_roof_tiles_1797266690486.jpg',
-  '/src/assets/images/ref_timber_columns_1797266689236.jpg',
-  '/src/assets/images/ref_timber_truss_1797266691238.jpg',
-  '/src/assets/images/ref_heritage_doors_1797266689672.jpg',
-];
+const BANNER_IMAGE_MODULES = import.meta.glob<string>(
+  '../../assets/images/banner/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}',
+  {
+    eager: true,
+    import: 'default',
+  }
+);
+
+const BANNER_IMAGES: string[] = Object.entries(BANNER_IMAGE_MODULES)
+  .sort(([pathA], [pathB]) => pathA.localeCompare(pathB, undefined, { numeric: true }))
+  .map(([, src]) => src);
 
 const SLIDE_INTERVAL_MS = 6500;
 
-export const HomeBanner: React.FC<HomeBannerProps> = ({
-  featuredBuilding,
-  backgroundImage,
-}) => {
-  const slides = useMemo(() => {
-    const source =
-      DEFAULT_BANNER_IMAGES.length > 0
-        ? DEFAULT_BANNER_IMAGES
-        : [featuredBuilding.thumbnail, backgroundImage];
-    return Array.from(new Set(source.filter(Boolean)));
-  }, [featuredBuilding.thumbnail, backgroundImage]);
+export const HomeBanner: React.FC<HomeBannerProps> = () => {
+  const slides = useMemo(() => Array.from(new Set(BANNER_IMAGES.filter(Boolean))), []);
 
   const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [slides.length]);
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -44,14 +45,16 @@ export const HomeBanner: React.FC<HomeBannerProps> = ({
     return () => window.clearInterval(timer);
   }, [slides.length]);
 
+  const safeActiveIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+
   return (
     <section
       aria-label="Giới thiệu nền tảng di sản kiến trúc 3D"
-      className="relative w-full h-[350px] sm:h-[410px] lg:h-[460px] xl:h-[490px] overflow-hidden bg-[#241610] text-white"
+      className="relative w-full h-[350px] sm:h-[410px] lg:h-[460px] xl:h-[490px] overflow-hidden bg-gradient-to-br from-[#3A140E] via-[#26110D] to-[#1A0D0A] text-white"
     >
-      {/* Các lớp ảnh nền chuyển cảnh fade + chuyển động chậm Ken Burns */}
+      {/* Các lớp ảnh nền lấy duy nhất từ thư mục `src/assets/images/banner/` */}
       {slides.map((src, idx) => {
-        const isActive = idx === activeIndex;
+        const isActive = idx === safeActiveIndex;
         return (
           <div
             key={src}
