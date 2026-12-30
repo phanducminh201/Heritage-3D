@@ -84,13 +84,13 @@ export const HomeBanner: React.FC<HomeBannerProps> = () => {
         className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-tl from-[#1B0C08]/78 via-[#1B0C08]/25 to-transparent"
       />
 
-      {/* Phần chữ giới thiệu đặt sát góc dưới bên phải, nằm gọn phía trên dải vệt mực */}
+      {/* Phần chữ giới thiệu đặt sát góc dưới bên phải, giới hạn độ dài dòng chuẩn 55–65 ký tự/dòng */}
       <div className="relative z-10 h-full w-full px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pb-11 md:pb-12 flex flex-col justify-end items-end">
-        <div className="max-w-lg text-right space-y-1">
-          <h2 className="font-display text-base sm:text-lg md:text-[20px] font-bold leading-snug tracking-wide text-[#F7D060] drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+        <div className="max-w-[390px] sm:max-w-[410px] text-right space-y-1.5">
+          <h2 className="font-display text-base sm:text-lg md:text-[20px] font-bold leading-snug tracking-wide text-[#F7D060] text-balance drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
             KHÁM PHÁ DI SẢN KIẾN TRÚC LỊCH SỬ
           </h2>
-          <p className="text-[11px] sm:text-xs md:text-[13px] text-white/95 leading-relaxed drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
+          <p className="ml-auto max-w-[56ch] text-[12px] sm:text-xs md:text-[13px] text-white/95 leading-[1.68] tracking-[0.01em] text-pretty drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
             Nền tảng giới thiệu, trưng bày và lưu trữ các công trình kiến trúc lịch sử được số hóa
             từ thực tế bằng công nghệ quét laser 3D, hỗ trợ quan sát cấu trúc không gian và tra cứu
             thông tin di sản trực quan.

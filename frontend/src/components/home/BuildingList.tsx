@@ -43,7 +43,7 @@ export const BuildingList: React.FC<BuildingListProps> = ({
             >
               Các công trình kiến trúc lịch sử
             </h2>
-            <p className="text-sm text-[#574D40] max-w-2xl">
+            <p className="text-sm text-[#574D40] max-w-[62ch] leading-relaxed text-pretty">
               Lựa chọn một công trình bên dưới để chuyển sang trang chi tiết và khám phá thông tin
               kiến trúc được số hóa bằng công nghệ quét laser 3D.
             </p>
